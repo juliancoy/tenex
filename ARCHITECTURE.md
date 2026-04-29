@@ -21,6 +21,12 @@ Assets/Editor/
   Tenex/
     tenex.cs
 
+    Providers/
+      TenexProviderPreset.cs
+      TenexProviderCatalog.cs
+      TenexChatClient.cs
+      TenexModelClient.cs
+
     Patching/
       TenexPatchPreviewWindow.cs
 
@@ -88,9 +94,11 @@ Provider modes:
 - Local Ollama
 - Custom
 
-Direct provider mode sends requests from Unity to the configured provider.
+Direct provider mode sends requests from Unity to the configured provider through `TenexChatClient`.
 
-Gateway mode sends requests from Unity to a Supabase Edge Function, which checks entitlements before calling an upstream provider.
+Gateway mode sends requests from Unity to a Supabase Edge Function through the same client shape, and the gateway checks entitlements before calling an upstream provider.
+
+Provider presets and known model defaults live in `TenexProviderCatalog`. Model discovery lives in `TenexModelClient`.
 
 ## Auth Boundary
 

@@ -138,6 +138,8 @@ Acceptance:
 
 Goal: keep direct API access and gateway access first-class, but move provider mechanics out of the window.
 
+Status: completed initial extraction. Provider presets, known model defaults, authorization-header rules, chat completion transport, and model discovery now live under `Tenex/Providers/`. `Tenex/tenex.cs` still owns orchestration and settings state.
+
 Extract from `Tenex/tenex.cs`:
 
 - `ProviderPreset`

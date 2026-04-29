@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEditor;
-using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 using System;
 using System.IO;
@@ -37,21 +36,6 @@ public class Tenex : EditorWindow
     private const string PrefMaxEditorLogChars = PrefPrefix + "MaxEditorLogChars";
 
     private const string PromptControlName = "TenexPromptInput";
-
-    private static readonly ProviderPreset[] ProviderPresets =
-    {
-        new ProviderPreset("Tenex Gateway", "https://YOUR_SUPABASE_PROJECT.functions.supabase.co/tenex-chat", "tenex-gated-default", true),
-        new ProviderPreset("OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-4.1-mini", true),
-        new ProviderPreset("DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-chat", true),
-        new ProviderPreset("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4.1-mini", true),
-        new ProviderPreset("Groq", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", true),
-        new ProviderPreset("Together AI", "https://api.together.xyz/v1/chat/completions", "meta-llama/Llama-3.3-70B-Instruct-Turbo", true),
-        new ProviderPreset("Fireworks AI", "https://api.fireworks.ai/inference/v1/chat/completions", "accounts/fireworks/models/llama-v3p1-70b-instruct", true),
-        new ProviderPreset("Mistral", "https://api.mistral.ai/v1/chat/completions", "mistral-large-latest", true),
-        new ProviderPreset("xAI", "https://api.x.ai/v1/chat/completions", "grok-3-mini", true),
-        new ProviderPreset("Local Ollama", "http://localhost:11434/v1/chat/completions", "llama3.1", false),
-        new ProviderPreset("Custom", "", "", true)
-    };
 
     private enum TenexTab
     {
@@ -143,7 +127,7 @@ public class Tenex : EditorWindow
         apiKey = EditorPrefs.GetString(PrefApiKey, "");
         endpoint = EditorPrefs.GetString(PrefEndpoint, endpoint);
         model = EditorPrefs.GetString(PrefModel, model);
-        providerPresetIndex = Mathf.Clamp(EditorPrefs.GetInt(PrefProviderPreset, providerPresetIndex), 0, ProviderPresets.Length - 1);
+        providerPresetIndex = Mathf.Clamp(EditorPrefs.GetInt(PrefProviderPreset, providerPresetIndex), 0, TenexProviderCatalog.Presets.Length - 1);
         LoadAvailableModels();
         prompt = EditorPrefs.GetString(PrefPrompt, prompt);
         includeHierarchy = EditorPrefs.GetBool(PrefIncludeHierarchy, includeHierarchy);
@@ -170,7 +154,7 @@ public class Tenex : EditorWindow
         EditorPrefs.SetString(PrefApiKey, apiKey ?? "");
         EditorPrefs.SetString(PrefEndpoint, endpoint ?? "");
         EditorPrefs.SetString(PrefModel, model ?? "");
-        EditorPrefs.SetInt(PrefProviderPreset, Mathf.Clamp(providerPresetIndex, 0, ProviderPresets.Length - 1));
+        EditorPrefs.SetInt(PrefProviderPreset, Mathf.Clamp(providerPresetIndex, 0, TenexProviderCatalog.Presets.Length - 1));
         SaveAvailableModels();
         EditorPrefs.SetString(PrefPrompt, prompt ?? "");
         EditorPrefs.SetBool(PrefIncludeHierarchy, includeHierarchy);
@@ -478,12 +462,12 @@ public class Tenex : EditorWindow
         {
             EditorGUILayout.LabelField("Connection", EditorStyles.boldLabel);
 
-            string[] presetNames = ProviderPresets.Select(p => p.Name).ToArray();
+            string[] presetNames = TenexProviderCatalog.Presets.Select(p => p.Name).ToArray();
             int selectedPreset = EditorGUILayout.Popup("Provider", providerPresetIndex, presetNames);
             if (selectedPreset != providerPresetIndex)
             {
                 providerPresetIndex = selectedPreset;
-                ApplyProviderPreset(ProviderPresets[providerPresetIndex]);
+                ApplyProviderPreset(TenexProviderCatalog.Presets[providerPresetIndex]);
             }
 
             endpoint = EditorGUILayout.TextField("Endpoint", endpoint);
@@ -602,7 +586,7 @@ public class Tenex : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    private void ApplyProviderPreset(ProviderPreset preset)
+    private void ApplyProviderPreset(TenexProviderPreset preset)
     {
         if (preset == null)
             return;
@@ -614,7 +598,7 @@ public class Tenex : EditorWindow
             model = preset.DefaultModel;
 
         availableModels.Clear();
-        AddKnownModelsForPreset(preset, availableModels);
+        TenexProviderCatalog.AddKnownModels(preset, availableModels);
         SaveAvailableModels();
         status = $"Provider set to {preset.Name}.";
         Repaint();
@@ -623,8 +607,8 @@ public class Tenex : EditorWindow
     private string[] BuildModelChoices()
     {
         var models = new List<string>();
-        ProviderPreset preset = GetCurrentProviderPreset();
-        AddKnownModelsForPreset(preset, models);
+        TenexProviderPreset preset = GetCurrentProviderPreset();
+        TenexProviderCatalog.AddKnownModels(preset, models);
 
         foreach (string availableModel in availableModels)
         {
@@ -641,95 +625,15 @@ public class Tenex : EditorWindow
         return models.ToArray();
     }
 
-    private static void AddKnownModelsForPreset(ProviderPreset preset, List<string> models)
+    private TenexProviderPreset GetCurrentProviderPreset()
     {
-        if (preset == null)
-            return;
-
-        AddModel(models, preset.DefaultModel);
-
-        switch (preset.Name)
-        {
-            case "OpenAI":
-                AddModel(models, "gpt-4.1-mini");
-                AddModel(models, "gpt-4.1");
-                AddModel(models, "gpt-4o-mini");
-                AddModel(models, "gpt-4o");
-                break;
-            case "DeepSeek":
-                AddModel(models, "deepseek-chat");
-                AddModel(models, "deepseek-reasoner");
-                break;
-            case "OpenRouter":
-                AddModel(models, "openai/gpt-4.1-mini");
-                AddModel(models, "anthropic/claude-3.5-sonnet");
-                AddModel(models, "deepseek/deepseek-chat");
-                break;
-            case "Groq":
-                AddModel(models, "llama-3.3-70b-versatile");
-                AddModel(models, "llama-3.1-8b-instant");
-                AddModel(models, "deepseek-r1-distill-llama-70b");
-                break;
-            case "Together AI":
-                AddModel(models, "meta-llama/Llama-3.3-70B-Instruct-Turbo");
-                AddModel(models, "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo");
-                AddModel(models, "deepseek-ai/DeepSeek-V3");
-                break;
-            case "Fireworks AI":
-                AddModel(models, "accounts/fireworks/models/llama-v3p1-70b-instruct");
-                AddModel(models, "accounts/fireworks/models/deepseek-v3");
-                break;
-            case "Mistral":
-                AddModel(models, "mistral-large-latest");
-                AddModel(models, "mistral-small-latest");
-                AddModel(models, "codestral-latest");
-                break;
-            case "xAI":
-                AddModel(models, "grok-3-mini");
-                AddModel(models, "grok-3");
-                AddModel(models, "grok-2-latest");
-                break;
-            case "Local Ollama":
-                AddModel(models, "llama3.1");
-                AddModel(models, "llama3.2");
-                AddModel(models, "qwen2.5-coder");
-                break;
-            case "Tenex Gateway":
-                AddModel(models, "tenex-gated-default");
-                AddModel(models, "gpt-4.1-mini");
-                AddModel(models, "deepseek-chat");
-                break;
-        }
-    }
-
-    private static void AddModel(List<string> models, string modelName)
-    {
-        if (!string.IsNullOrWhiteSpace(modelName) && !models.Contains(modelName))
-            models.Add(modelName);
-    }
-
-    private ProviderPreset GetCurrentProviderPreset()
-    {
-        int index = Mathf.Clamp(providerPresetIndex, 0, ProviderPresets.Length - 1);
-        return ProviderPresets[index];
+        int index = Mathf.Clamp(providerPresetIndex, 0, TenexProviderCatalog.Presets.Length - 1);
+        return TenexProviderCatalog.Presets[index];
     }
 
     private bool RequiresAuthorizationHeader()
     {
-        ProviderPreset preset = GetCurrentProviderPreset();
-        if (preset != null && !preset.RequiresAuthorization)
-            return false;
-
-        return !IsLikelyLocalEndpoint(endpoint);
-    }
-
-    private static bool IsLikelyLocalEndpoint(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-            return false;
-
-        return url.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0 ||
-               url.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0;
+        return TenexProviderCatalog.RequiresAuthorizationHeader(GetCurrentProviderPreset(), endpoint);
     }
 
     private async Task RunIterativeAgentAsync(string userTask)
@@ -1116,55 +1020,7 @@ public class Tenex : EditorWindow
 
     private async Task<string> SendChatRequestAsync(string userPrompt)
     {
-        var requestBody = new ChatCompletionsRequest
-        {
-            model = model,
-            temperature = 0.2f,
-            messages = new[]
-            {
-                new ChatMessage
-                {
-                    role = "user",
-                    content = userPrompt
-                }
-            }
-        };
-
-        string json = JsonUtility.ToJson(requestBody, false);
-
-        using (var request = new UnityWebRequest(endpoint, "POST"))
-        {
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-
-            request.SetRequestHeader("Content-Type", "application/json");
-            if (!string.IsNullOrWhiteSpace(apiKey))
-                request.SetRequestHeader("Authorization", "Bearer " + apiKey);
-            request.timeout = Mathf.Max(5, timeoutSeconds);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone)
-                await Task.Yield();
-
-#if UNITY_2020_1_OR_NEWER
-            bool failed = request.result != UnityWebRequest.Result.Success;
-#else
-            bool failed = request.isHttpError || request.isNetworkError;
-#endif
-
-            if (failed)
-            {
-                string body = request.downloadHandler != null ? request.downloadHandler.text : "";
-                throw new Exception(
-                    $"HTTP request failed.\nURL: {endpoint}\nStatus: {request.responseCode}\nError: {request.error}\nBody:\n{body}"
-                );
-            }
-
-            string raw = request.downloadHandler.text;
-            string parsedText = TryExtractChatContent(raw);
-            return string.IsNullOrWhiteSpace(parsedText) ? raw : parsedText;
-        }
+        return await TenexChatClient.SendChatRequestAsync(endpoint, apiKey, model, userPrompt, timeoutSeconds);
     }
 
     private async Task FetchAvailableModelsAsync()
@@ -1172,7 +1028,7 @@ public class Tenex : EditorWindow
         if (isFetchingModels)
             return;
 
-        string modelsEndpoint = BuildModelsEndpoint(endpoint);
+        string modelsEndpoint = TenexModelClient.BuildModelsEndpoint(endpoint);
         if (string.IsNullOrWhiteSpace(modelsEndpoint))
         {
             status = "Could not infer a models endpoint from the current endpoint.";
@@ -1193,49 +1049,22 @@ public class Tenex : EditorWindow
             status = $"Fetching models from {modelsEndpoint}...";
             Repaint();
 
-            using (var request = UnityWebRequest.Get(modelsEndpoint))
+            var fetched = await TenexModelClient.FetchAvailableModelsAsync(endpoint, apiKey, timeoutSeconds);
+            if (fetched.Count == 0)
             {
-                if (!string.IsNullOrWhiteSpace(apiKey))
-                    request.SetRequestHeader("Authorization", "Bearer " + apiKey);
+                status = "No models were returned. Keeping known defaults.";
+            }
+            else
+            {
+                availableModels.Clear();
+                foreach (string fetchedModel in fetched)
+                    TenexProviderCatalog.AddModel(availableModels, fetchedModel);
 
-                request.timeout = Mathf.Max(5, timeoutSeconds);
+                if (string.IsNullOrWhiteSpace(model) || !availableModels.Contains(model))
+                    model = availableModels[0];
 
-                var op = request.SendWebRequest();
-                while (!op.isDone)
-                    await Task.Yield();
-
-#if UNITY_2020_1_OR_NEWER
-                bool failed = request.result != UnityWebRequest.Result.Success;
-#else
-                bool failed = request.isHttpError || request.isNetworkError;
-#endif
-
-                if (failed)
-                {
-                    string body = request.downloadHandler != null ? request.downloadHandler.text : "";
-                    throw new Exception(
-                        $"Model fetch failed.\nURL: {modelsEndpoint}\nStatus: {request.responseCode}\nError: {request.error}\nBody:\n{body}"
-                    );
-                }
-
-                string raw = request.downloadHandler != null ? request.downloadHandler.text : "";
-                var fetched = ParseModelsResponse(raw);
-                if (fetched.Count == 0)
-                {
-                    status = "No models were returned. Keeping known defaults.";
-                }
-                else
-                {
-                    availableModels.Clear();
-                    foreach (string fetchedModel in fetched)
-                        AddModel(availableModels, fetchedModel);
-
-                    if (string.IsNullOrWhiteSpace(model) || !availableModels.Contains(model))
-                        model = availableModels[0];
-
-                    SaveAvailableModels();
-                    status = $"Fetched {availableModels.Count} models.";
-                }
+                SaveAvailableModels();
+                status = $"Fetched {availableModels.Count} models.";
             }
         }
         catch (Exception ex)
@@ -1248,74 +1077,6 @@ public class Tenex : EditorWindow
             isFetchingModels = false;
             Repaint();
         }
-    }
-
-    private static string BuildModelsEndpoint(string chatEndpoint)
-    {
-        if (string.IsNullOrWhiteSpace(chatEndpoint))
-            return "";
-
-        string trimmed = chatEndpoint.Trim().TrimEnd('/');
-        if (trimmed.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase))
-            return trimmed.Substring(0, trimmed.Length - "/chat/completions".Length) + "/models";
-
-        if (trimmed.EndsWith("/completions", StringComparison.OrdinalIgnoreCase))
-            return trimmed.Substring(0, trimmed.Length - "/completions".Length) + "/models";
-
-        if (trimmed.EndsWith("/models", StringComparison.OrdinalIgnoreCase))
-            return trimmed;
-
-        return trimmed + "/models";
-    }
-
-    private static List<string> ParseModelsResponse(string rawJson)
-    {
-        var models = new List<string>();
-        if (string.IsNullOrWhiteSpace(rawJson))
-            return models;
-
-        try
-        {
-            var parsed = JsonUtility.FromJson<ModelsResponse>(rawJson);
-            if (parsed != null && parsed.data != null)
-            {
-                foreach (var item in parsed.data)
-                {
-                    if (item != null)
-                        AddModel(models, item.id);
-                }
-            }
-        }
-        catch
-        {
-        }
-
-        models.Sort(StringComparer.OrdinalIgnoreCase);
-        return models;
-    }
-
-    private static string TryExtractChatContent(string rawJson)
-    {
-        if (string.IsNullOrWhiteSpace(rawJson))
-            return "";
-
-        try
-        {
-            var parsed = JsonUtility.FromJson<ChatCompletionsResponse>(rawJson);
-            if (parsed != null &&
-                parsed.choices != null &&
-                parsed.choices.Length > 0 &&
-                parsed.choices[0] != null &&
-                parsed.choices[0].message != null)
-            {
-                return parsed.choices[0].message.content ?? "";
-            }
-        }
-        catch
-        {
-        }
-
-        return rawJson;
     }
 
     private AgentStep ParseAgentStep(string text)
@@ -1451,10 +1212,10 @@ public class Tenex : EditorWindow
         {
             string[] parts = raw.Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
             foreach (string part in parts)
-                AddModel(availableModels, part.Trim());
+                TenexProviderCatalog.AddModel(availableModels, part.Trim());
         }
 
-        AddKnownModelsForPreset(GetCurrentProviderPreset(), availableModels);
+        TenexProviderCatalog.AddKnownModels(GetCurrentProviderPreset(), availableModels);
     }
 
     private void SaveAvailableModels()
@@ -1897,45 +1658,6 @@ public class Tenex : EditorWindow
                string.Equals(trimmed, "NONE", StringComparison.OrdinalIgnoreCase);
     }
 
-    [Serializable]
-    private class ChatCompletionsRequest
-    {
-        public string model;
-        public float temperature;
-        public ChatMessage[] messages;
-    }
-
-    [Serializable]
-    private class ChatMessage
-    {
-        public string role;
-        public string content;
-    }
-
-    [Serializable]
-    private class ChatCompletionsResponse
-    {
-        public Choice[] choices;
-    }
-
-    [Serializable]
-    private class ModelsResponse
-    {
-        public ModelInfo[] data;
-    }
-
-    [Serializable]
-    private class ModelInfo
-    {
-        public string id;
-    }
-
-    [Serializable]
-    private class Choice
-    {
-        public ChatMessage message;
-    }
-
     private class AgentStep
     {
         public string Raw;
@@ -1958,21 +1680,5 @@ public class Tenex : EditorWindow
     private class ChatHistoryContainer
     {
         public List<ChatHistoryEntry> entries = new List<ChatHistoryEntry>();
-    }
-
-    private class ProviderPreset
-    {
-        public readonly string Name;
-        public readonly string Endpoint;
-        public readonly string DefaultModel;
-        public readonly bool RequiresAuthorization;
-
-        public ProviderPreset(string name, string endpoint, string defaultModel, bool requiresAuthorization)
-        {
-            Name = name;
-            Endpoint = endpoint;
-            DefaultModel = defaultModel;
-            RequiresAuthorization = requiresAuthorization;
-        }
     }
 }
