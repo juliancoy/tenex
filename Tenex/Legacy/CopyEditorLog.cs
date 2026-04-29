@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 public static class CopyEditorLog
 {
-    [MenuItem("Tools/Copy Editor Log Warnings & Errors %#e")]
+    // Legacy helper retained for extraction into Tenex context services.
     public static void CopyWarningsAndErrors()
     {
         try

@@ -6,7 +6,7 @@ using System.Reflection;
 
 public static class CopyConsoleLogs
 {
-    [MenuItem("Tools/Copy Console Warnings & Errors %#e")]
+    // Legacy helper retained for extraction into Tenex context services.
     public static void CopyLogs()
     {
         var sb = new StringBuilder();

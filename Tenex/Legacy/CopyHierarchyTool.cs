@@ -4,7 +4,7 @@ using System.Text;
 
 public static class CopyHierarchyTool
 {
-    [MenuItem("GameObject/Copy Hierarchy With Paths", false, 0)]
+    // Legacy helper retained for extraction into Tenex context services.
     private static void CopyHierarchyWithPaths()
     {
         if (Selection.activeGameObject == null)

@@ -12,7 +12,7 @@ public class EditorLogViewerWindow : EditorWindow
     private string extractedText = "";
     private Vector2 scroll;
 
-    [MenuItem("Tools/Show Editor Log Warnings & Errors %#e")]
+    // Legacy debug window retained temporarily while Tenex owns the primary log flow.
     public static void ShowWindow()
     {
         var window = GetWindow<EditorLogViewerWindow>("Editor Log Viewer");

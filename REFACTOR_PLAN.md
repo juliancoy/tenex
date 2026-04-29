@@ -8,7 +8,7 @@ Tenex should remain the user-facing agent chain. Existing helper windows and cop
 
 ### Authoritative
 
-- `tenex.cs`
+- `Tenex/tenex.cs`
   - Main Unity Editor agent window.
   - Owns prompt, history, memory, provider configuration, hierarchy context, console context, editor log context, AI calls, patch extraction, and generated script handling.
   - This remains the product spine.
@@ -65,10 +65,10 @@ Assets/Editor/
   .gitignore
 
   Tenex/
-    TenexWindow.cs
-    TenexWindow.Settings.cs
-    TenexWindow.Agent.cs
-    TenexWindow.History.cs
+    tenex.cs
+    tenex.Settings.cs
+    tenex.Agent.cs
+    tenex.History.cs
 
     Auth/
       TenexAuthSession.cs
@@ -104,7 +104,7 @@ Short-term Unity-safe variant: keep all classes in `Assets/Editor/Tenex/` and pr
 
 ## Refactor Principles
 
-1. `TenexWindow` is the only primary menu entry.
+1. `Tenex/tenex.cs` is the only primary menu entry and authoritative chain.
 2. AI request execution must flow through Tenex provider configuration.
 3. Subscription gating must flow through the Tenex Gateway preset, not through standalone helper windows.
 4. Direct API access remains available, but it is a provider mode inside Tenex, not a parallel product.
@@ -116,10 +116,12 @@ Short-term Unity-safe variant: keep all classes in `Assets/Editor/Tenex/` and pr
 
 Goal: create the folder structure while preserving runtime behavior.
 
+Status: completed initial grouping. `Tenex/tenex.cs` remains the authoritative chain, patch preview code moved under `Tenex/Patching/`, and legacy copy/log/hierarchy helpers moved under `Tenex/Legacy/`. Standalone legacy menu items were removed so the visible Unity menu surface now points users through Tenex.
+
 Steps:
 
 1. Create `Assets/Editor/Tenex/`.
-2. Move `tenex.cs` to `Tenex/TenexWindow.cs`.
+2. Move `tenex.cs` to `Tenex/tenex.cs`.
 3. Move `HierarchyPatchWindow.cs` to `Tenex/Patching/TenexPatchPreviewWindow.cs`.
 4. Move log and hierarchy helper files to `Tenex/Legacy/`.
 5. Move matching `.meta` files with each `.cs` file.
@@ -136,7 +138,7 @@ Acceptance:
 
 Goal: keep direct API access and gateway access first-class, but move provider mechanics out of the window.
 
-Extract from `TenexWindow.cs`:
+Extract from `Tenex/tenex.cs`:
 
 - `ProviderPreset`
 - provider preset array
@@ -163,7 +165,7 @@ Acceptance:
 
 Goal: remove duplicate context gathering flows.
 
-Extract from `TenexWindow.cs` and legacy helper files:
+Extract from `Tenex/tenex.cs` and legacy helper files:
 
 - hierarchy dumping
 - active root resolution
@@ -236,20 +238,20 @@ Acceptance:
 
 Goal: make the main window readable while keeping it authoritative.
 
-Split `TenexWindow.cs` into partial classes:
+Split `Tenex/tenex.cs` into partial classes while keeping `Tenex/tenex.cs` as the authoritative orchestration file:
 
-- `TenexWindow.cs`
+- `tenex.cs`
   - class declaration, lifecycle, high-level orchestration
-- `TenexWindow.Agent.cs`
+- `tenex.Agent.cs`
   - prompt handling, iterative run, agent step parsing
-- `TenexWindow.Settings.cs`
+- `tenex.Settings.cs`
   - provider, context, root, and memory settings UI
-- `TenexWindow.History.cs`
+- `tenex.History.cs`
   - history UI, bubbles, persistence hooks
 
 Acceptance:
 
-- `TenexWindow` remains the only main editor window.
+- `Tenex/tenex.cs` remains the only main editor window authority.
 - No extracted partial file creates its own competing workflow.
 - File names match their responsibility.
 
@@ -319,4 +321,3 @@ Acceptance:
 - Supabase PKCE and Stripe entitlement gating are represented only through Tenex Gateway mode.
 - Helper code is organized by responsibility, not by historical one-off tools.
 - Alternative standalone flows are gone, debug-only, or impossible to confuse with the main product.
-

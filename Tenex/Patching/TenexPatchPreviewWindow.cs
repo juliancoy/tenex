@@ -42,7 +42,7 @@ Transform.parent = laser_cutter/door_handle_cover_hinge
     private string resultLog = "";
     private bool dryRun = false;
 
-    [MenuItem("Tools/Hierarchy Patch Window")]
+    // Internal preview window. Tenex remains the primary entry point.
     public static void ShowWindow()
     {
         GetWindow<HierarchyPatchWindow>("Hierarchy Patch");

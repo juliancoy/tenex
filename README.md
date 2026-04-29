@@ -23,7 +23,7 @@ Tools > Tenex
 The current editor implementation lives in:
 
 ```text
-tenex.cs
+Tenex/tenex.cs
 ```
 
 ## Provider Modes
@@ -91,4 +91,3 @@ create table public.tenex_entitlements (
 ```
 
 The Edge Function can gate AI access by requiring a status such as `active` or `trialing`.
-
