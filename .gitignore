@@ -1,0 +1,36 @@
+# Unity generated state
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+UserSettings/
+MemoryCaptures/
+
+# Unity asset/cache noise
+*.csproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.*
+*.secret
+*.secrets
+
