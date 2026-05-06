@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    name: Package release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate tag matches package version
+        shell: pwsh
+        run: |
+          $manifest = Get-Content package.json -Raw | ConvertFrom-Json
+          $expectedTag = "v$($manifest.version)"
+          $actualTag = "${{ github.ref_name }}"
+          if ($actualTag -ne $expectedTag) {
+            throw "Tag '$actualTag' does not match package.json version '$($manifest.version)'. Expected '$expectedTag'."
+          }
+
+      - name: Create package archive
+        shell: pwsh
+        run: |
+          $manifest = Get-Content package.json -Raw | ConvertFrom-Json
+          $archive = "$($manifest.name)-$($manifest.version).zip"
+          $items = @(
+            "Tenex",
+            ".gitignore",
+            "ARCHITECTURE.md",
+            "ARCHITECTURE.md.meta",
+            "AUTH.md",
+            "AUTH.md.meta",
+            "DISTRIBUTION.md",
+            "DISTRIBUTION.md.meta",
+            "package.json",
+            "package.json.meta",
+            "PLAN.md",
+            "PLAN.md.meta",
+            "README.md",
+            "README.md.meta",
+            "REFACTOR_PLAN.md",
+            "REFACTOR_PLAN.md.meta",
+            "Tenex.Editor.asmdef",
+            "Tenex.Editor.asmdef.meta",
+            "Tenex.meta",
+            "TENEX_GATEWAY.md",
+            "TENEX_GATEWAY.md.meta"
+          )
+          Compress-Archive -Path $items -DestinationPath $archive -CompressionLevel Optimal
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+        id: package
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: ${{ steps.package.outputs.archive }}

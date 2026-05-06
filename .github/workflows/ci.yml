@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+      - main
+
+jobs:
+  validate-package:
+    name: Validate Unity package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate package manifest
+        shell: pwsh
+        run: |
+          $manifest = Get-Content package.json -Raw | ConvertFrom-Json
+          $required = @("name", "version", "displayName", "description", "unity")
+          foreach ($field in $required) {
+            if (-not $manifest.PSObject.Properties.Name.Contains($field)) {
+              throw "package.json is missing required field '$field'."
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
+              throw "package.json field '$field' must not be empty."
+            }
+          }
+          if ($manifest.name -notmatch '^[a-z0-9]+(\.[a-z0-9-]+)+$') {
+            throw "package.json name '$($manifest.name)' is not a valid Unity package id."
+          }
+
+      - name: Check package surface
+        shell: pwsh
+        run: |
+          $forbidden = @(
+            '^Library/',
+            '^Temp/',
+            '^Obj/',
+            '^Build/',
+            '^Builds/',
+            '^Logs/',
+            '^UserSettings/',
+            '^MemoryCaptures/',
+            '\.apk$',
+            '\.csproj$',
+            '\.sln$',
+            '\.user$',
+            '\.pdb$',
+            '\.mdb$'
+          )
+
+          $files = git ls-files
+          foreach ($file in $files) {
+            $normalized = $file -replace '\\', '/'
+            foreach ($pattern in $forbidden) {
+              if ($normalized -match $pattern) {
+                throw "Forbidden generated or build artifact is tracked: $file"
+              }
+            }
+          }
+
+      - name: Scan for obvious secrets
+        shell: pwsh
+        run: |
+          $patterns = @(
+            'sk-[A-Za-z0-9]{20,}',
+            'ghp_[A-Za-z0-9_]{20,}',
+            'github_pat_[A-Za-z0-9_]{20,}',
+            'AKIA[0-9A-Z]{16}',
+            'xox[baprs]-[A-Za-z0-9-]{20,}'
+          )
+
+          $files = git ls-files | Where-Object {
+            $_ -notmatch '\.meta$' -and
+            $_ -notmatch '(^|/)\.gitignore$'
+          }
+
+          foreach ($file in $files) {
+            $content = Get-Content $file -Raw -ErrorAction SilentlyContinue
+            foreach ($pattern in $patterns) {
+              if ($content -match $pattern) {
+                throw "Potential secret matched '$pattern' in $file"
+              }
+            }
+          }
+
+      - name: Verify workflow tree is clean
+        shell: pwsh
+        run: |
+          if ((git status --porcelain).Length -ne 0) {
+            git status --short
+            throw "Workflow left the checkout dirty."
+          }

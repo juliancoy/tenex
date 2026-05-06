@@ -35,6 +35,8 @@ directory as an embedded package.
 Tenex is compiled through `Tenex.Editor.asmdef`, which restricts the assembly
 to the Unity Editor so `UnityEditor` references do not enter player builds.
 
+Distribution and release notes live in `DISTRIBUTION.md`.
+
 ## Provider Modes
 
 Tenex includes OpenAI-compatible chat completion presets for:
