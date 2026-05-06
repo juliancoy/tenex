@@ -26,6 +26,15 @@ The current editor implementation lives in:
 Tenex/tenex.cs
 ```
 
+## Package Installation
+
+This repository is structured as a Unity package. Add it from a Git URL in
+Unity Package Manager, or place it under a Unity project's `Packages/`
+directory as an embedded package.
+
+Tenex is compiled through `Tenex.Editor.asmdef`, which restricts the assembly
+to the Unity Editor so `UnityEditor` references do not enter player builds.
+
 ## Provider Modes
 
 Tenex includes OpenAI-compatible chat completion presets for:
